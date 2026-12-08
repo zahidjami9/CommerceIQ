@@ -1,0 +1,215 @@
+{
+  "run": "1c99e758bf",
+  "scope": "Isolated schema-only QA database; generated verified test fixtures; prior 32 passes not reclassified",
+  "checks": [
+    {
+      "id": "PRE-BACKEND",
+      "label": "Isolated backend and database health",
+      "status": "PASS",
+      "evidence": "Isolated backend and database healthy"
+    },
+    {
+      "id": "PRE-AI",
+      "label": "Live local AI health",
+      "status": "PASS",
+      "evidence": "AI health OK"
+    },
+    {
+      "id": "PRE-UI",
+      "label": "Live frontend reachability",
+      "status": "PASS",
+      "evidence": "Reachable only; visual testing not implied"
+    },
+    {
+      "id": "LOGIN-ADMIN",
+      "label": "SUPER_ADMIN test session",
+      "status": "PASS",
+      "evidence": "Authenticated expected role"
+    },
+    {
+      "id": "LOGIN-OWNER_A",
+      "label": "BUSINESS_OWNER test session",
+      "status": "PASS",
+      "evidence": "Authenticated expected role"
+    },
+    {
+      "id": "LOGIN-OWNER_B",
+      "label": "BUSINESS_OWNER test session",
+      "status": "PASS",
+      "evidence": "Authenticated expected role"
+    },
+    {
+      "id": "LOGIN-STAFF",
+      "label": "INVENTORY_STAFF test session",
+      "status": "PASS",
+      "evidence": "Authenticated expected role"
+    },
+    {
+      "id": "LOGIN-SUPPLIER",
+      "label": "SUPPLIER test session",
+      "status": "PASS",
+      "evidence": "Authenticated expected role"
+    },
+    {
+      "id": "SETUP",
+      "label": "Create isolated synthetic store and product",
+      "status": "PASS",
+      "evidence": {
+        "store": "ded4d0ce-2afe-47f5-9ac6-af9d41c1be80",
+        "sku": "QA-RF-1C99E758BF",
+        "openingUnits": 1273
+      }
+    },
+    {
+      "id": "SETUP-B",
+      "label": "Create second isolated tenant store",
+      "status": "PASS",
+      "evidence": "Second owner store approved"
+    },
+    {
+      "id": "SETUP-SUPPLIER",
+      "label": "Approve isolated supplier fixture",
+      "status": "PASS",
+      "evidence": "Supplier profile approved through API"
+    },
+    {
+      "id": "42",
+      "label": "Cross-tenant API authorization",
+      "status": "PASS",
+      "evidence": "Both directions denied for catalog, sales, audit, forecasts and analytics; unauthenticated catalog denied"
+    },
+    {
+      "id": "13",
+      "label": "Employee server-side permission enforcement",
+      "status": "PASS",
+      "evidence": "Assigned staff can read stock only; restricted API calls denied"
+    },
+    {
+      "id": "16",
+      "label": "Image upload and persistence",
+      "status": "PASS",
+      "evidence": "Upload, fresh catalog read and media byte comparison passed"
+    },
+    {
+      "id": "31-SETUP",
+      "label": "Generate historical delivered sales",
+      "status": "PASS",
+      "evidence": {
+        "days": 90,
+        "salesDays": 83,
+        "deliveredUnits": 1243
+      }
+    },
+    {
+      "id": "31",
+      "label": "Integrated Random Forest model evaluation and storage",
+      "status": "PASS",
+      "evidence": [
+        {
+          "horizon": 7,
+          "historyDays": 90,
+          "evaluation": {
+            "randomForest": {
+              "mae": 2.5478,
+              "rmse": 3.5918
+            },
+            "movingAverage": {
+              "mae": 3.9286,
+              "rmse": 5.3496
+            },
+            "testDays": 18,
+            "trainingDays": 72,
+            "method": "Chronological one-step holdout"
+          },
+          "totalDemand": 95.67,
+          "recommendedReorder": 76
+        },
+        {
+          "horizon": 14,
+          "historyDays": 90,
+          "evaluation": {
+            "randomForest": {
+              "mae": 2.5478,
+              "rmse": 3.5918
+            },
+            "movingAverage": {
+              "mae": 3.9286,
+              "rmse": 5.3496
+            },
+            "testDays": 18,
+            "trainingDays": 72,
+            "method": "Chronological one-step holdout"
+          },
+          "totalDemand": 196.63,
+          "recommendedReorder": 177
+        },
+        {
+          "horizon": 30,
+          "historyDays": 90,
+          "evaluation": {
+            "randomForest": {
+              "mae": 2.5478,
+              "rmse": 3.5918
+            },
+            "movingAverage": {
+              "mae": 3.9286,
+              "rmse": 5.3496
+            },
+            "testDays": 18,
+            "trainingDays": 72,
+            "method": "Chronological one-step holdout"
+          },
+          "totalDemand": 423.17,
+          "recommendedReorder": 404
+        }
+      ]
+    },
+    {
+      "id": "29-API",
+      "label": "Delivered sales chart source data",
+      "status": "PASS",
+      "evidence": "API totals reconcile; browser CSV/PDF/chart rendering still require manual check"
+    },
+    {
+      "id": "24",
+      "label": "Simultaneous authenticated WebSocket chat",
+      "status": "PASS",
+      "evidence": "Both sockets authenticated simultaneously, each received event and retrieved peer message"
+    },
+    {
+      "id": "29",
+      "label": "Browser charts and actual CSV/PDF exports",
+      "status": "BLOCKED",
+      "detail": "Requires actual browser inspection; use manual checklist in README"
+    },
+    {
+      "id": "36",
+      "label": "All-page dark/light mode",
+      "status": "BLOCKED",
+      "detail": "Requires actual browser inspection; use manual checklist in README"
+    },
+    {
+      "id": "38",
+      "label": "Full responsive controls",
+      "status": "BLOCKED",
+      "detail": "Requires actual browser inspection; use manual checklist in README"
+    },
+    {
+      "id": "40",
+      "label": "Animations/accessibility",
+      "status": "BLOCKED",
+      "detail": "Requires actual browser inspection; use manual checklist in README"
+    },
+    {
+      "id": "41",
+      "label": "Browser network and console coverage",
+      "status": "BLOCKED",
+      "detail": "Requires actual browser inspection; use manual checklist in README"
+    }
+  ],
+  "synthetic": true,
+  "demoStore": {
+    "id": "ded4d0ce-2afe-47f5-9ac6-af9d41c1be80",
+    "name": "SYNTHETIC QA 1c99e758bf"
+  }
+}

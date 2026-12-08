@@ -1,0 +1,463 @@
+{
+  "info": {
+    "name": "CommerceIQ | Full Stack demo API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Supplemental smoke/demo collection derived from supplied controllers, not executed against current Git checkout. Role-specific requests require separate logins. Do not run all indiscriminately. Clear variables before export."
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "demoEmail",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "demoPassword",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "accessToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "storeId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "threadId",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "01 API health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Database health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/health/database",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Login (local demo account)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{baseUrl}}/auth/login",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "noauth"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{demoEmail}}\",\n  \"password\": \"{{demoPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Login successful\", () => pm.response.to.have.status(200));",
+              "const result = pm.response.json();",
+              "if (result.accessToken) pm.collectionVariables.set(\"accessToken\", result.accessToken);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Current user",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/auth/me",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Admin overview (admin only)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/platform/overview",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Supplier overview (supplier only)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/supplier/overview",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Store catalog",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/stores/{{storeId}}/catalog",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 Forecast product list",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/stores/{{storeId}}/forecast/products",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 Marketplace browse (approved owner)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/marketplace/browse/{{storeId}}",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 My conversations",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/marketplace/threads",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 Conversation messages",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/marketplace/threads/{{threadId}}/messages",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 Conversation quotes",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/marketplace/threads/{{threadId}}/quotes",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 Store analytics",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/marketplace/analytics/{{storeId}}?days=30",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "bearer",
+          "bearer": [
+            {
+              "key": "token",
+              "value": "{{accessToken}}",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Expected successful response\", function () { pm.expect(pm.response.code).to.be.within(200,299); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 Unauthenticated catalog denied",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/stores/{{storeId}}/catalog",
+        "description": "Use a local test account and authorized store. Do not export populated secrets.",
+        "auth": {
+          "type": "noauth"
+        }
+      },
+      "response": [],
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Authentication required\", () => pm.expect(pm.response.code).to.be.oneOf([401,403]));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

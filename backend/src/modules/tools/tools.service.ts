@@ -1,0 +1,44 @@
+import {BadRequestException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, StreamableFile} from '@nestjs/common';
+import {ConfigService} from '@nestjs/config';
+import {DataSource} from 'typeorm';
+import {randomUUID} from 'node:crypto';
+import {mkdir,readFile,writeFile,unlink} from 'node:fs/promises';
+import {join} from 'node:path';
+import {RoleName} from '../../common/enums/role.enum';
+import type {AuthUser} from '../auth/auth.types';
+import {AuditLog} from '../../database/entities/audit-log.entity';
+import {Product} from '../../database/entities/product.entity';
+import {Notification} from '../../database/entities/notification.entity';
+import {Store} from '../../database/entities/store.entity';
+import {StoreMember} from '../../database/entities/store-member.entity';
+export interface Upload {buffer:Buffer;size:number;mimetype:string}
+const MAX=2*1024*1024;
+export function imageExtension(b:Buffer):'png'|'jpg'|'webp'|null {
+ if(b.length>=24&&b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))&&b.subarray(12,16).toString()==='IHDR')return 'png';
+ if(b.length>=4&&b[0]===255&&b[1]===216&&b[2]===255&&b[b.length-2]===255&&b[b.length-1]===217)return 'jpg';
+ if(b.length>=16&&b.subarray(0,4).toString()==='RIFF'&&b.subarray(8,12).toString()==='WEBP')return 'webp';return null;
+}
+// Approval notices must be readable even while the store is pending, rejected or inactive.
+// Keep the recipient and role/organization checks; do not relax ordinary store access.
+const scope=`(n.store_id IS NULL OR EXISTS(SELECT 1 FROM stores s WHERE s.id=n.store_id AND (
+  (n.type='STORE_APPROVAL_REQUEST' AND $2='SUPER_ADMIN') OR
+  (n.type IN ('STORE_APPROVED','STORE_REJECTED') AND $2='BUSINESS_OWNER' AND s.organization_id=$3) OR
+  (n.type NOT IN ('STORE_APPROVAL_REQUEST','STORE_APPROVED','STORE_REJECTED') AND s.is_active AND s.approval_status='APPROVED' AND ($2='SUPER_ADMIN' OR (s.organization_id=$3 AND ($2='BUSINESS_OWNER' OR EXISTS(SELECT 1 FROM store_members sm JOIN roles r ON r.id=sm.role_id WHERE sm.store_id=s.id AND sm.user_id=$1 AND sm.is_active AND r.name=$2)))))
+)))`;
+@Injectable()
+export class ToolsService {
+ private readonly directory=join(process.cwd(),'uploads','products');
+ constructor(private readonly db:DataSource,private readonly config:ConfigService){}
+ async inbox(a:AuthUser):Promise<unknown>{return this.db.query(`SELECT n.id,n.type,n.title,n.message,n.read_at AS "readAt",n.created_at AS "createdAt",s.name AS "storeName" FROM notifications n LEFT JOIN stores s ON s.id=n.store_id WHERE n.user_id=$1 AND ${scope} ORDER BY n.created_at DESC,n.id DESC LIMIT 100`,[a.id,a.role,a.organizationId]);}
+ async read(a:AuthUser,id:string):Promise<unknown>{const rows=await this.db.query(`WITH changed AS (UPDATE notifications n SET read_at=COALESCE(read_at,now()),updated_at=now() WHERE n.id=$4 AND n.user_id=$1 AND ${scope} RETURNING id) SELECT id FROM changed`,[a.id,a.role,a.organizationId,id]);if(!rows.length)throw new NotFoundException('Notification not found');return {ok:true};}
+ async alerts(a:AuthUser,s:string):Promise<unknown>{return this.db.transaction(async em=>{
+  await em.query('SELECT pg_advisory_xact_lock(hashtext($1))',[a.id+':'+s+':alerts']);
+  const rows:{id:string;name:string;sku:string;quantity:number;reorderLevel:number}[]=await em.query(`SELECT p.id,p.name,p.sku,i.quantity,i.reorder_level AS "reorderLevel" FROM products p JOIN inventory i ON i.product_id=p.id WHERE p.store_id=$1 AND p.is_active AND i.quantity<=i.reorder_level ORDER BY i.quantity,p.name LIMIT 100`,[s]);
+  let created=0;for(const r of rows){const type='LOW_STOCK:'+r.id;const existing=await em.getRepository(Notification).createQueryBuilder('n').where('n.user_id=:u AND n.store_id=:s AND n.type=:t AND n.created_at >= CURRENT_DATE',{u:a.id,s,t:type}).getOne();if(!existing){await em.getRepository(Notification).save({userId:a.id,storeId:s,type,title:'Low stock: '+r.sku.slice(0,80),message:`${r.name}: ${r.quantity} units available; reorder level ${r.reorderLevel}.`,readAt:null});created++;}}
+  return {created,rows};});}
+ async search(a:AuthUser,s:string,q:unknown):Promise<unknown>{if(typeof q!=='string'||q.trim().length<2||q.length>100)throw new BadRequestException('Search requires 2–100 characters');const pattern='%'+q.trim().replace(/[\\%_]/g,'\\$&')+'%';const products=await this.db.query(`SELECT id,name,sku AS detail FROM products WHERE store_id=$1 AND (name ILIKE $2 OR sku ILIKE $2) ORDER BY name,id LIMIT 25`,[s,pattern]);if(a.role===RoleName.INVENTORY_STAFF)return {products,customers:[],orders:[],suppliers:[]};const [customers,orders,suppliers]=await Promise.all([this.db.query(`SELECT id,full_name AS name,COALESCE(email,'') AS detail FROM customers WHERE store_id=$1 AND (full_name ILIKE $2 OR email ILIKE $2) ORDER BY full_name,id LIMIT 25`,[s,pattern]),this.db.query(`SELECT id,order_number AS name,status AS detail FROM orders WHERE store_id=$1 AND order_number ILIKE $2 ORDER BY created_at DESC,id LIMIT 25`,[s,pattern]),this.db.query(`SELECT id,name,COALESCE(email,'') AS detail FROM suppliers WHERE store_id=$1 AND (name ILIKE $2 OR email ILIKE $2) ORDER BY name,id LIMIT 25`,[s,pattern])]);return {products,customers,orders,suppliers};}
+ async audit(s:string):Promise<unknown>{return this.db.query(`SELECT l.id,l.action,l.entity_type AS "entityType",l.entity_id AS "entityId",l.created_at AS "createdAt",u.full_name AS actor FROM audit_logs l LEFT JOIN users u ON u.id=l.user_id WHERE l.store_id=$1 ORDER BY l.created_at DESC,l.id DESC LIMIT 100`,[s]);}
+ async upload(a:AuthUser,s:string,id:string,file:Upload|undefined):Promise<unknown>{if(!file||!Buffer.isBuffer(file.buffer)||file.size>MAX||file.buffer.length>MAX)throw new BadRequestException('Upload a PNG, JPEG or WebP up to 2 MB');const ext=imageExtension(file.buffer);if(!ext)throw new BadRequestException('Unsupported image format');const filename=randomUUID()+'.'+ext;const path=join(this.directory,filename);const rawBase=this.config.get<string>('PUBLIC_API_URL')||`http://localhost:${this.config.get('PORT')||3000}/api`;let base:URL;try{base=new URL(rawBase);if(!['http:','https:'].includes(base.protocol)||base.username||base.password||base.search||base.hash)throw new Error();}catch{throw new ServiceUnavailableException('PUBLIC_API_URL configuration invalid');}const url=base.href.replace(/\/$/,'')+'/media/products/'+filename;if(url.length>500)throw new ServiceUnavailableException('Public URL too long');await mkdir(this.directory,{recursive:true});await writeFile(path,file.buffer,{flag:'wx'});try{return await this.db.transaction(async em=>{const store=await em.getRepository(Store).findOne({where:{id:s},lock:{mode:'pessimistic_write'}});if(!store?.isActive||store.approvalStatus!=='APPROVED')throw new ForbiddenException('Store unavailable');if(a.role!==RoleName.SUPER_ADMIN){if(!a.organizationId||a.organizationId!==store.organizationId)throw new ForbiddenException();if(a.role!==RoleName.BUSINESS_OWNER){const member=await em.getRepository(StoreMember).findOne({where:{storeId:s,userId:a.id,isActive:true},relations:{role:true}});if(a.role!==RoleName.STORE_MANAGER||member?.role.name!==a.role)throw new ForbiddenException();}}const product=await em.getRepository(Product).findOne({where:{id,storeId:s},lock:{mode:'pessimistic_write'}});if(!product)throw new NotFoundException('Product not found');product.imageUrl=url;await em.getRepository(Product).save(product);await em.getRepository(AuditLog).save({userId:a.id,storeId:s,action:'PRODUCT_IMAGE_UPLOADED',entityType:'product',entityId:id,details:null});return {imageUrl:url};});}catch(e){await unlink(path).catch(()=>undefined);throw e;}}
+ async media(name:string):Promise<StreamableFile>{if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/.test(name))throw new NotFoundException();let b:Buffer;try{b=await readFile(join(this.directory,name));}catch{throw new NotFoundException();}const ext=imageExtension(b);if(!ext||b.length>MAX||!name.endsWith('.'+ext))throw new NotFoundException();return new StreamableFile(b,{type:ext==='jpg'?'image/jpeg':'image/'+ext,length:b.length});}
+ async qr(s:string,id:string):Promise<StreamableFile>{if(!await this.db.getRepository(Product).findOneBy({id,storeId:s}))throw new NotFoundException('Product not found');try{const base=new URL(this.config.get<string>('AI_SERVICE_URL')||'http://127.0.0.1:8000');if(base.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(base.hostname)||base.username||base.password)throw new Error();const res=await fetch(new URL('/qr/'+id,base),{signal:AbortSignal.timeout(5000)});if(!res.ok)throw new Error();const data=Buffer.from(await res.arrayBuffer());if(data.length>MAX||imageExtension(data)!=='png')throw new Error();return new StreamableFile(data,{type:'image/png',length:data.length});}catch{throw new ServiceUnavailableException('Local Python QR service unavailable. Start port 8000.');}}
+}

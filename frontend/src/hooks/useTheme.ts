@@ -1,0 +1,3 @@
+import {useEffect,useState} from 'react';
+const key='commerceiq-theme';
+export function useTheme():[boolean,(value:boolean|((previous:boolean)=>boolean))=>void]{const [dark,setDark]=useState(()=>localStorage.getItem(key)==='dark');useEffect(()=>{const sync=()=>setDark(localStorage.getItem(key)==='dark');window.addEventListener('cq-theme',sync);window.addEventListener('storage',sync);return()=>{window.removeEventListener('cq-theme',sync);window.removeEventListener('storage',sync)}},[]);useEffect(()=>{document.documentElement.dataset.cqTheme=dark?'dark':'light'},[dark]);return [dark,v=>{const next=typeof v==='function'?v(localStorage.getItem(key)==='dark'):v;localStorage.setItem(key,next?'dark':'light');setDark(next);window.dispatchEvent(new Event('cq-theme'))}];}

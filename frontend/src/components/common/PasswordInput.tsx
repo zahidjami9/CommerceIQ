@@ -1,0 +1,2 @@
+import {useState, type InputHTMLAttributes} from 'react';
+export default function PasswordInput(props:InputHTMLAttributes<HTMLInputElement>){const [show,setShow]=useState(false);return <span className="password-field"><input {...props} type={show?'text':'password'}/><button type="button" onClick={()=>setShow(!show)} aria-label={show?'Hide password':'Show password'} aria-pressed={show}>{show?'Hide':'Show'}</button></span>}

@@ -1,0 +1,3 @@
+require('dotenv').config();
+const nodemailer=require('nodemailer');
+(async()=>{const {SMTP_HOST,SMTP_FROM,SMTP_USER,SMTP_PASSWORD,SMTP_PORT}=process.env;if(!SMTP_HOST||!SMTP_FROM)throw new Error('Set SMTP_HOST and SMTP_FROM in backend/.env.');const port=Number(SMTP_PORT||587);const transport=nodemailer.createTransport({host:SMTP_HOST,port,secure:port===465,requireTLS:port!==465,connectionTimeout:8000,greetingTimeout:8000,socketTimeout:12000,...(SMTP_USER?{auth:{user:SMTP_USER,pass:SMTP_PASSWORD||''}}:{})});await transport.verify();console.log('SMTP connection and authentication successful. Register with a real email to verify delivery.');})().catch(e=>{console.error('SMTP check failed:',e.code||e.message);process.exitCode=1;});

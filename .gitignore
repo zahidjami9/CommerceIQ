@@ -1,0 +1,65 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+ai-service/models/*.joblib
+backend/uploads/*
+!backend/uploads/.gitkeep
+.DS_Store
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+
+# Build files
+dist/
+build/
+*.tsbuildinfo
+
+# Private credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+.npmrc
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Logs and local data
+*.log
+uploads/
+coverage/
+*.dump
+*.backup
+*.bak
+
+# Archives and temporary files
+*.zip
+*backup*/
+QA-evidence-*/
+QA-auto-evidence-*/
+Auto_QA/
+CommerceIQ_Final_QA/
+CommerceIQ_Focus_Fix/
+CommerceIQ_Sidebar_Fix/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+

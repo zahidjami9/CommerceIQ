@@ -1,0 +1,27 @@
+.cq-workspace-nav .cq-nav-group{display:grid;gap:4px;padding:0 0 12px;min-width:0}
+.cq-workspace-nav .cq-nav-group + .cq-nav-group{border-top:1px solid #ffffff16;padding-top:12px}
+.cq-workspace-nav .cq-nav-group p{margin:2px 10px 6px;font-size:10px;letter-spacing:.1em}
+.cq-workspace-nav .nav-row{min-width:0;text-decoration:none;white-space:normal;line-height:1.35;gap:10px}
+.cq-workspace-nav .nav-row > span:last-child{min-width:0;overflow-wrap:anywhere}
+.manage-shell .desk-main{min-width:0}
+.manage-shell .table-scroll{width:100%;max-width:100%;overflow-x:auto}
+.manage-shell .table-scroll table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}
+.manage-shell .table-scroll th{padding:12px 14px;text-align:left;color:var(--muted);background:var(--chip);font-weight:650;white-space:nowrap}
+.manage-shell .table-scroll td{padding:13px 14px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.45}
+.manage-shell .table-scroll tbody tr:last-child td{border-bottom:0}
+.manage-shell .table-scroll th:first-child{border-radius:10px 0 0 10px}
+.manage-shell .table-scroll th:last-child{border-radius:0 10px 10px 0}
+.manage-shell .cq-business-table table{min-width:300px}
+.manage-shell .cq-business-table th:first-child{width:65%}
+.manage-shell .cq-business-table th:not(:first-child),.manage-shell .cq-business-table td:not(:first-child){text-align:center;font-variant-numeric:tabular-nums}
+.manage-shell .cq-business-table .manage-hint{margin-top:12px}
+.manage-shell .manage-kpis .metric-shell{min-height:112px}
+.manage-shell .manage-kpis .metric-inner strong{font-size:clamp(24px,3vw,36px);line-height:1.1}
+.manage-shell .cq-empty-approval{padding:24px 18px;border:1px dashed var(--line);border-radius:16px;background:var(--chip);text-align:center;color:var(--ink);margin-top:12px}
+.cq-empty-approval p{color:var(--muted);margin:6px 0 0;font-size:13px}
+@media(max-width:700px){.manage-shell .manage-kpis .metric-shell{min-height:96px}.manage-shell .table-scroll th,.manage-shell .table-scroll td{padding:10px}.manage-shell .overview-title{flex-wrap:wrap}.manage-shell .overview-title .manage-primary{width:100%}}
+.cq-store-cta{display:inline-block;margin:6px 0 0 8px;text-decoration:none;white-space:normal}
+
+.market-side .cq-workspace-nav { display:flex;flex-direction:column;gap:12px; overflow-y:auto; min-height:0; }
+.market-side .cq-workspace-nav .nav-row { display:flex;align-items:center;gap:10px; }
+.market-side .cq-workspace-nav .current { background:#d8f5e6;color:#143e2e; }
